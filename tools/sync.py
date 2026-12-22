@@ -95,7 +95,7 @@ SHIM = r"""
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <style>
 /* read-only web app: editing stays on the original platform */
-#nav a[data-v="book"], #nav a[data-v="sms"], #nav a[data-v="settings"], #sheetAlert, #statusLine{display:none!important}
+#nav a[data-v="book"], #nav a[data-v="sms"], #nav a[data-v="settings"], #sheetAlert, #statusLine, [data-exdel]{display:none!important}
 .ro-bar{max-width:1240px;margin:10px auto 0;padding:0 24px;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;font-size:13px;color:var(--ink-2)}
 .ro-bar .ro-in{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:#fff;border:1px solid var(--line);border-radius:999px;padding:6px 14px}
 .ro-bar b{color:var(--crimson)}
@@ -181,6 +181,13 @@ def build_index(live, repo):
     if re.search(r"docs\.google\.com/spreadsheets/d/[A-Za-z0-9_-]{20,}", html):
         raise SystemExit("a Google sheet link is inside the page")
     open(os.path.join(repo, "index.html"), "w", encoding="utf-8").write(html)
+    # staff screen: same page, never the owner view, so it always stays on the display screens
+    staff = html.replace("isOwner:function(){ return Promise.resolve(true); }", "isOwner:function(){ return Promise.resolve(false); }", 1)
+    staff = staff.replace('href="manifest.webmanifest"', 'href="staff.webmanifest"', 1)
+    if staff.count("Promise.resolve(false); }, me:") < 1 and "isOwner:function(){ return Promise.resolve(false); }" not in staff:
+        raise SystemExit("staff page: owner switch not found")
+    staff = staff.replace("<head>", "<head><script>if(!/^#(display|extview)/.test(location.hash)) history.replaceState(null,'','#display');window.addEventListener('hashchange',function(){ if(!/^#(display|extview)/.test(location.hash)) location.replace('#display'); });</script>", 1)
+    open(os.path.join(repo, "staff.html"), "w", encoding="utf-8").write(staff)
 
 
 def main():
