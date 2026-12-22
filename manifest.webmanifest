@@ -1,0 +1,18 @@
+{
+  "name": "منصة حجوزات مركز البريمي للعلوم والابتكار",
+  "short_name": "حجوزات المركز",
+  "description": "جدول حجوزات القاعات والإحصائيات والمشاركات الخارجية لمركز البريمي للعلوم والابتكار",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#fbfaf7",
+  "theme_color": "#d7262b",
+  "icons": [
+    {"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}
