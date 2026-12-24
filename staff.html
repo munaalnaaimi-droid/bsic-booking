@@ -11,7 +11,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <style>
 /* read-only web app: editing stays on the original platform */
-#nav a[data-v="book"], #nav a[data-v="sms"], #nav a[data-v="settings"], #sheetAlert, #statusLine, [data-exdel]{display:none!important}
+#nav a[data-v="book"], #nav a[data-v="sms"], #nav a[data-v="settings"], #sheetAlert, #statusLine, [data-exdel], [data-exedit], #exEditBg{display:none!important}
 .ro-bar{max-width:1240px;margin:10px auto 0;padding:0 24px;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;font-size:13px;color:var(--ink-2)}
 .ro-bar .ro-in{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:#fff;border:1px solid var(--line);border-radius:999px;padding:6px 14px}
 .ro-bar b{color:var(--crimson)}
@@ -509,6 +509,7 @@ table.t td.num{direction:ltr;text-align:right;font-variant-numeric:tabular-nums}
 /* ---------- Modal / toast ---------- */
 .modal-bg{position:fixed;inset:0;background:rgba(16,26,46,.45);display:none;align-items:center;justify-content:center;z-index:60;padding:20px}
 .modal-bg.on{display:flex}
+.modal.exedit{max-width:640px;max-height:92vh;overflow:auto}
 .modal{background:#fff;border-radius:16px;max-width:440px;width:100%;padding:22px;box-shadow:0 20px 60px rgba(0,0,0,.25)}
 .modal h4{margin:0 0 8px;font-size:18px}
 .modal p{margin:0 0 18px;color:var(--ink-2)}
@@ -940,6 +941,21 @@ table.t:has(#tExt){--th:#4b2d91;--tht:#fff;--tu:#7a5cb8;--tz:#f3f0f9;--tb:#dcd3e
 
 <div class="modal-bg" id="modalBg"><div class="modal"><h4 id="mTitle"></h4><p id="mText"></p>
   <div class="actions"><button class="btn primary" id="mOk">تأكيد</button><button class="btn ghost" id="mNo">تراجع</button></div></div></div>
+<div class="modal-bg" id="exEditBg"><div class="modal exedit"><h4>تعديل بيانات المشاركة الخارجية</h4>
+  <div class="form">
+    <label class="f">من التاريخ<input type="date" id="eeFrom"></label>
+    <label class="f">إلى التاريخ<input type="date" id="eeTo"></label>
+    <label class="f">اسم الموظف<input type="text" id="eeEmp"></label>
+    <label class="f">القسم<input type="text" id="eeDept"></label>
+    <label class="f full">الجهة المشارك بها<input type="text" id="eeOrg"></label>
+    <label class="f">نوع الجهة<select id="eeOT"><option value="">— غير محدد —</option><option>حكومية</option><option>خاصة</option></select></label>
+    <label class="f">نوع المشاركة<input type="text" id="eeType"></label>
+    <label class="f full">البرنامج أو الفعالية<input type="text" id="eeProg"></label>
+    <label class="f">الفئة المستهدفة<input type="text" id="eeGroups"><span class="hint">افصلي بين الفئات بفاصلة</span></label>
+    <label class="f">عدد المستهدفين<input type="number" id="eeCount" min="0"></label>
+  </div>
+  <p class="hint" style="margin:10px 0 14px">يُحفظ التعديل في المنصة ويظهر في الجدول والتقارير، ولا يغيّر الرد الأصلي في جدول Google.</p>
+  <div class="actions"><button class="btn primary" id="eeSave">حفظ التعديل</button><button class="btn ghost" id="eeCancel">تراجع</button><button class="btn ghost sm" id="eeReset" style="margin-inline-start:auto;color:var(--crimson)">إرجاع البيانات الأصلية</button></div></div></div>
 <div class="toast" id="toast"></div>
 <div class="tip" id="tip"></div>
 
@@ -1163,6 +1179,7 @@ async function initStore(){
   db.doc("cache/ext").onSnapshot(snap=>{ const c=snap && snap.exists ? snap.data() : null; if(!c) return; S.extCache=c;
     if(S.ext?.state!=="ok" || S.ext?.cached){ if(useExtCache(sheetIdOf(S.settings.extSheetUrl))) { if(S.view==="external") renderExt(); } } }, ()=>{});
   db.collection("extHidden").onSnapshot(snap=>{ S.extHidden = new Set(snap.docs.map(d=>d.id)); if(S.view==="external") renderExt(); }, ()=>{});
+  db.collection("extEdits").onSnapshot(snap=>{ S.extEdits = new Map(snap.docs.map(d=>[d.id, d.data()])); if(S.view==="external") renderExt(); }, ()=>{});
   unsubS = db.doc("config/settings").onSnapshot(snap=>{
     gotS = true;
     S.settings = snap.exists ? {...DEFAULTS, ...snap.data()} : structuredClone(DEFAULTS);
@@ -2663,15 +2680,18 @@ async function loadExt(force){
 }
 /* the participations are cached in the platform's database so that staff screens without the Google connector still see them live */
 let extCacheSig="";
-function saveExtCache(id){ if(!db || S.canWrite===false) return; const sig=hashStr(JSON.stringify(S.ext.rows)); if(sig===extCacheSig || sig===S.extCache?.sig) return; extCacheSig=sig;
-  db.collection("cache").doc("ext").set({id, sig, at:new Date().toISOString(), rows:S.ext.rows}).catch(()=>{}); }
+function saveExtCache(id){ if(!db || S.canWrite===false) return; const rows=S.ext.rows.map(applyEx); const sig=hashStr(JSON.stringify(rows)); if(sig===extCacheSig || sig===S.extCache?.sig) return; extCacheSig=sig;
+  db.collection("cache").doc("ext").set({id, sig, at:new Date().toISOString(), rows}).catch(()=>{}); }
 function useExtCache(id){ const c=S.extCache; if(!c || !Array.isArray(c.rows) || (id && c.id && c.id!==id)) return false; S.ext={state:"ok", id:c.id||id, at:Date.now(), rows:c.rows, cached:c.at}; return true; }
 setInterval(()=>{ if(document.hidden) return; if(S.view==="external") loadExt(true); else if(Date.now()-(S.ext?.at||0)>60000) loadExt(false); }, 10000);
 document.addEventListener("visibilitychange",()=>{ if(!document.hidden && S.view==="external") loadExt(true); });
 window.addEventListener("focus",()=>{ if(S.view==="external") loadExt(true); });
+/* edits made in the platform override the form answer, field by field */
+const EX_FIELDS=["from","to","emp","dept","org","orgType","program","type","groups","count"];
+function applyEx(x){ const e=S.extEdits && S.extEdits.get(x.id); if(!e) return x; const y={...x}; EX_FIELDS.forEach(k=>{ if(e[k]!==undefined) y[k]=e[k]; }); y.edited=true; return y; }
 function extMonth(ym){
   const a=ym+"-01", z=ymd(new Date(+ym.slice(0,4), +ym.slice(5,7), 0));
-  return S.ext.rows.filter(x=>!S.extHidden.has(x.id) && x.from<=z && (x.to||x.from)>=a).map(x=>{
+  return S.ext.rows.map(applyEx).filter(x=>!S.extHidden.has(x.id) && x.from<=z && (x.to||x.from)>=a).map(x=>{
     const f=x.from<a?a:x.from, t=(x.to||x.from)>z?z:(x.to||x.from);
     return {...x, days: Math.max(1, workRange(f,t).length)};
   }).sort((p,q)=>p.from.localeCompare(q.from)||p.emp.localeCompare(q.emp,"ar"));
@@ -2705,7 +2725,7 @@ function renderExt(){
   chart($("#exOrg"), countBy(L,x=>x.org||"غير محددة",perDay).slice(0,12), "col", v=>`${fmtNum(v)} مشاركة`, {pal:["#2458c6","#c0282e","#e3a23b","#4b2d91","#5b86de","#d9585d","#edbd6c","#7a5cb8","#173e91","#8f1c21","#b9801f","#33206a"]});
   const fe=$("#extEmpF"), fv=fe.value; fe.innerHTML=`<option value="">كل الموظفين</option>`+emps.map(e=>`<option>${esc(e)}</option>`).join(""); if(emps.includes(fv)) fe.value=fv;
   const T=L.filter(x=>!fe.value || x.emp===fe.value);
-  $("#tExt").innerHTML = T.length ? T.map((x,i)=>`<tr><td>${i+1}</td><td style="white-space:nowrap">${fmtDay(x.from)} ${fmtDate(x.from)}${x.to&&x.to!==x.from?`<br><span class="hint">إلى ${fmtDay(x.to)} ${fmtDate(x.to)}</span>`:""}</td><td>${fmtNum(x.days)}</td><td><b>${esc(x.emp)}</b></td><td>${esc(x.dept)}</td><td>${esc(x.org)}</td><td>${otChip(x.orgType)}</td><td>${esc(x.program)}</td><td>${esc(x.type)}</td><td>${esc(x.groups.join("، "))}</td><td class="num" style="text-align:center">${x.count!=null?fmtNum(x.count):"—"}</td><td class="no-pdf"><button data-exdel="${x.id}" title="حذف المشاركة" style="border:1px solid #f1c4c6;background:#fdecec;color:#c0282e;border-radius:8px;padding:3px 10px;font-weight:800;font-size:12.5px;cursor:pointer;white-space:nowrap">حذف</button></td></tr>`).join("") + `<tr class="tot-row"><td colspan="10">المجموع الكلي خلال الشهر<span style="display:inline-block;margin-inline-start:48px;color:#c0282e">عدد أيام المشاركة: ${fmtNum(T.reduce((t,x)=>t+(x.days||1),0))} يوم</span></td><td class="num" style="text-align:center">${fmtNum(T.reduce((t,x)=>t+(+x.count||0)*(x.days||1),0))}</td><td class="no-pdf"></td></tr>`
+  $("#tExt").innerHTML = T.length ? T.map((x,i)=>`<tr><td>${i+1}</td><td style="white-space:nowrap">${fmtDay(x.from)} ${fmtDate(x.from)}${x.to&&x.to!==x.from?`<br><span class="hint">إلى ${fmtDay(x.to)} ${fmtDate(x.to)}</span>`:""}</td><td>${fmtNum(x.days)}</td><td><b>${esc(x.emp)}</b></td><td>${esc(x.dept)}</td><td>${esc(x.org)}</td><td>${otChip(x.orgType)}</td><td>${esc(x.program)}</td><td>${esc(x.type)}</td><td>${esc(x.groups.join("، "))}</td><td class="num" style="text-align:center">${x.count!=null?fmtNum(x.count):"—"}</td><td class="no-pdf" style="white-space:nowrap"><button data-exedit="${x.id}" title="تعديل المشاركة" style="border:1px solid #c9d6f0;background:#eef2fb;color:#2458c6;border-radius:8px;padding:3px 10px;font-weight:800;font-size:12.5px;cursor:pointer;white-space:nowrap;margin-inline-end:6px">تعديل</button><button data-exdel="${x.id}" title="حذف المشاركة" style="border:1px solid #f1c4c6;background:#fdecec;color:#c0282e;border-radius:8px;padding:3px 10px;font-weight:800;font-size:12.5px;cursor:pointer;white-space:nowrap">حذف</button></td></tr>`).join("") + `<tr class="tot-row"><td colspan="10">المجموع الكلي خلال الشهر<span style="display:inline-block;margin-inline-start:48px;color:#c0282e">عدد أيام المشاركة: ${fmtNum(T.reduce((t,x)=>t+(x.days||1),0))} يوم</span></td><td class="num" style="text-align:center">${fmtNum(T.reduce((t,x)=>t+(+x.count||0)*(x.days||1),0))}</td><td class="no-pdf"></td></tr>`
     : `<tr><td colspan="12"><div class="empty">${has?"لا توجد مشاركات خارجية في هذا الشهر.":"اربطي جدول الردود من الإعدادات لعرض المشاركات."}</div></td></tr>`;
 }
 $("#extMonth").addEventListener("change", renderExt);
@@ -2719,6 +2739,45 @@ document.addEventListener("click", async e=>{
   try{ if(db) await db.collection("extHidden").doc(x.id).set({hidden:true, emp:x.emp, program:x.program, at:new Date().toISOString()}); }catch(_){ toast("تعذّر حفظ الحذف",true); }
   renderExt(); toast("حُذفت المشاركة");
 });
+/* ---------- edit an external participation ---------- */
+let exEditId=null;
+document.addEventListener("click", e=>{
+  const b=e.target.closest("[data-exedit]"); if(!b) return;
+  const raw=(S.ext.rows||[]).find(r=>r.id===b.dataset.exedit); if(!raw) return;
+  const x=applyEx(raw); exEditId=raw.id;
+  $("#eeFrom").value=x.from||""; $("#eeTo").value=x.to||x.from||""; $("#eeEmp").value=x.emp==="—"?"":(x.emp||""); $("#eeDept").value=x.dept||""; $("#eeOrg").value=x.org||"";
+  $("#eeOT").value=["حكومية","خاصة"].includes(x.orgType)?x.orgType:""; $("#eeType").value=x.type||""; $("#eeProg").value=x.program||"";
+  $("#eeGroups").value=(x.groups||[]).join("، "); $("#eeCount").value=x.count!=null?x.count:"";
+  $("#eeReset").hidden=!(S.extEdits && S.extEdits.has(raw.id));
+  $("#exEditBg").classList.add("on");
+});
+$("#eeCancel").onclick=()=>{ $("#exEditBg").classList.remove("on"); exEditId=null; };
+$("#eeSave").onclick=async()=>{
+  if(!exEditId) return;
+  let from=$("#eeFrom").value, to=$("#eeTo").value||from;
+  if(!from) return toast("اختاري تاريخ بداية المشاركة",true);
+  if(to<from) [from,to]=[to,from];
+  const c=$("#eeCount").value.trim();
+  const ed={from, to, emp:$("#eeEmp").value.trim()||"—", dept:$("#eeDept").value.trim(), org:$("#eeOrg").value.trim(), orgType:$("#eeOT").value,
+    program:$("#eeProg").value.trim(), type:$("#eeType").value.trim(), groups:splitList($("#eeGroups").value), count:c===""?null:Math.max(0,Math.round(+c)||0)};
+  S.extEdits = S.extEdits || new Map();
+  const prev=S.extEdits.get(exEditId), raw=(S.ext.rows||[]).find(r=>r.id===exEditId)||{};
+  /* keep the form's original answer, so «إرجاع البيانات الأصلية» works even from the cached copy */
+  ed.orig = prev && prev.orig ? prev.orig : Object.fromEntries(EX_FIELDS.map(k=>[k, raw[k]===undefined?null:raw[k]]));
+  S.extEdits.set(exEditId, ed);
+  try{ if(db) await db.collection("extEdits").doc(exEditId).set({...ed, at:new Date().toISOString()}); }
+  catch(_){ if(prev) S.extEdits.set(exEditId, prev); else S.extEdits.delete(exEditId); return toast("تعذّر حفظ التعديل",true); }
+  $("#exEditBg").classList.remove("on"); exEditId=null; renderExt(); saveExtCache(S.ext.id); toast("حُفظ تعديل المشاركة");
+};
+$("#eeReset").onclick=async()=>{
+  if(!exEditId) return;
+  const id=exEditId, prev=S.extEdits && S.extEdits.get(id);
+  try{ if(db) await db.collection("extEdits").doc(id).delete(); }catch(_){ return toast("تعذّر إرجاع البيانات",true); }
+  if(S.extEdits) S.extEdits.delete(id);
+  $("#exEditBg").classList.remove("on"); exEditId=null;
+  if(prev && prev.orig) S.ext.rows=S.ext.rows.map(r=>r.id===id?{...r, ...prev.orig, groups:prev.orig.groups||[]}:r);
+  renderExt(); saveExtCache(S.ext.id); toast("أُرجعت البيانات الأصلية");
+};
 $("#extCsv").onclick=()=>{
   const ym=$("#extMonth").value, L=extMonth(ym);
   const head=["من التاريخ","إلى التاريخ","الأيام","اسم الموظف","القسم","الجهة المشارك بها","نوع الجهة","البرنامج أو الفعالية","نوع المشاركة","الفئة المستهدفة","عدد المستهدفين"];

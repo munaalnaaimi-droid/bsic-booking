@@ -95,7 +95,7 @@ SHIM = r"""
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <style>
 /* read-only web app: editing stays on the original platform */
-#nav a[data-v="book"], #nav a[data-v="sms"], #nav a[data-v="settings"], #sheetAlert, #statusLine, [data-exdel]{display:none!important}
+#nav a[data-v="book"], #nav a[data-v="sms"], #nav a[data-v="settings"], #sheetAlert, #statusLine, [data-exdel], [data-exedit], #exEditBg{display:none!important}
 .ro-bar{max-width:1240px;margin:10px auto 0;padding:0 24px;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;font-size:13px;color:var(--ink-2)}
 .ro-bar .ro-in{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:#fff;border:1px solid var(--line);border-radius:999px;padding:6px 14px}
 .ro-bar b{color:var(--crimson)}
