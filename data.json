@@ -1,5 +1,5 @@
 {
-"generatedAt": "2026-12-24T08:42:00+00:00",
+"generatedAt": "2026-12-24T09:41:51+00:00",
 "collections": {
 "bookings": [
 {
@@ -1962,34 +1962,28 @@
 "updatedAt": "2026-12-22T05:32:43.084Z"
 },
 {
-"count": 80,
-"createdAt": "2026-12-22T05:32:44.620Z",
-"date": "2027-02-03",
+"confirmDue": true,
+"confirmSent": null,
+"count": 60,
+"createdAt": "2026-12-24T08:54:23.756Z",
+"date": "2027-02-01",
 "end": "13:00",
-"group": null,
-"groupName": "الاختصاصيين, المشرفين والمشرفات",
+"group": "g-staff",
+"groupName": "الموظفين",
 "hall": "lecture",
-"id": "mxy9p3gsv8mifl",
-"name": "امنة الساعدي",
-"notes": "برنامج من 2 فبراير 2027 إلى 3 فبراير 2027",
-"org": "دائرة تطوير الأداء المدرسي",
-"orgType": "حكومية",
+"id": "my1bs4jwqkks5w",
+"name": "أ. حصة البادي",
+"notes": "",
+"org": "المديرية العامة للتعليم بمحافظة البريمي - دائرة تطوير الأداء المدرسي",
 "program": "تأمل علمي ووعي تقني مستدام",
 "purpose": "برنامج تدريبي",
-"regId": "gs-6uq2lw",
 "reminderSent": null,
-"school": "المعلمين الاوائل",
-"schoolType": "gov",
-"seriesDays": 2,
-"seriesFrom": "2027-02-02",
-"seriesId": "mxy9p1rj756al1",
-"seriesIdx": 2,
-"seriesTo": "2027-02-03",
-"source": "auto",
+"school": null,
+"schoolType": null,
 "start": "08:00",
 "status": "confirmed",
 "thanksSent": null,
-"updatedAt": "2026-12-22T05:32:44.620Z"
+"updatedAt": "2026-12-24T08:55:36.691Z"
 },
 {
 "count": 17,
