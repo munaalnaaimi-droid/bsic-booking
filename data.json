@@ -1,5 +1,5 @@
 {
-"generatedAt": "2026-12-24T05:41:53+00:00",
+"generatedAt": "2026-12-24T08:42:00+00:00",
 "collections": {
 "bookings": [
 {
@@ -2354,6 +2354,33 @@
 "source": "google",
 "status": "booked",
 "to": "13:00"
+},
+{
+"autoAt": "2026-12-24T07:56:43.772Z",
+"autoNote": "بانتظار مراجعتكِ: عنوان البرنامج ليس ضمن المجالات العلمية والذكاء الاصطناعي",
+"count": 100,
+"createdAt": "2026-12-24T11:41:36",
+"date": "2027-03-23",
+"dateTo": "2027-03-25",
+"from": "08:00",
+"groupName": "الطلبة",
+"hall": null,
+"hallText": "قاعة الابتكار, قاعة تكنولوجيا التعليم, قاعة المهارات الابتكارية",
+"id": "gs-1irq3o4",
+"level": "",
+"notes": "",
+"org": "مدرسة حماسة الصفوف (١-٤)",
+"orgType": "حكومية",
+"period": "",
+"program": "حماسه INNOVATE 2027",
+"ptype": "استضافة برنامج",
+"reviewHold": true,
+"school": "مدرسة حماسة للتعليم الأساسي (1-4)",
+"schoolType": "gov",
+"sheet": "_first",
+"source": "google",
+"status": "new",
+"to": "00:00"
 },
 {
 "auto": true,
